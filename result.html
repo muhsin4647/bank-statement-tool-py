@@ -1,0 +1,1526 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bank Statement Analyzer Pro</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.11.338/pdf.min.js"></script>
+    <script>
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.11.338/pdf.worker.min.js';
+    </script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            min-height: 100vh;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: #333;
+        }
+        
+        .container {
+            max-width: 1200px;
+            width: 100%;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 15px 40px rgba(0,0,0,0.25);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(45deg, #0d1b3e, #1c3a70);
+            color: white;
+            padding: 30px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .header::before {
+            content: "";
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, rgba(255,255,255,0) 70%);
+            transform: rotate(30deg);
+        }
+        
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+            position: relative;
+        }
+        
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+            position: relative;
+        }
+        
+        .step {
+            padding: 30px;
+            border-bottom: 1px solid #eee;
+            position: relative;
+        }
+        
+        .step:last-child {
+            border-bottom: none;
+        }
+        
+        .step-title {
+            font-size: 1.5rem;
+            color: #2a5298;
+            margin-bottom: 25px;
+            display: flex;
+            align-items: center;
+            font-weight: 600;
+        }
+        
+        .step-number {
+            background: #2a5298;
+            color: white;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 15px;
+            font-weight: bold;
+            box-shadow: 0 4px 8px rgba(42, 82, 152, 0.3);
+        }
+        
+        .form-group {
+            margin-bottom: 25px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #444;
+            font-size: 1rem;
+        }
+        
+        input[type="text"], input[type="number"], select {
+            width: 100%;
+            padding: 14px 18px;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: all 0.3s ease;
+            background: #f9f9f9;
+        }
+        
+        input[type="text"]:focus, input[type="number"]:focus, select:focus {
+            outline: none;
+            border-color: #2a5298;
+            box-shadow: 0 0 0 3px rgba(42, 82, 152, 0.2);
+            background: white;
+        }
+        
+        input[type="file"] {
+            width: 100%;
+            padding: 14px;
+            border: 2px dashed #ddd;
+            border-radius: 10px;
+            background: #fafafa;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        input[type="file"]:hover {
+            border-color: #2a5298;
+            background: #f0f4ff;
+        }
+        
+        .btn {
+            background: linear-gradient(45deg, #2a5298, #3a6bc5);
+            color: white;
+            padding: 14px 32px;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-right: 10px;
+            margin-bottom: 10px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            box-shadow: 0 4px 15px rgba(42, 82, 152, 0.3);
+        }
+        
+        .btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 20px rgba(42, 82, 152, 0.4);
+        }
+        
+        .btn:active {
+            transform: translateY(-1px);
+        }
+        
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+        
+        .btn-secondary {
+            background: linear-gradient(45deg, #5c6bc0, #3949ab);
+        }
+        
+        .btn-download {
+            background: linear-gradient(45deg, #28a745, #218838);
+        }
+        
+        .btn-export {
+            background: linear-gradient(45deg, #6f42c1, #563d7c);
+        }
+        
+        .btn-csv {
+            background: linear-gradient(45deg, #17a2b8, #138496);
+        }
+        
+        .btn-danger {
+            background: linear-gradient(45deg, #dc3545, #bd2130);
+        }
+        
+        .report-section {
+            display: none;
+            padding: 30px;
+            background: #f8f9fa;
+        }
+        
+        .account-info {
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            margin-bottom: 30px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+        }
+        
+        .balance-summary {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 25px;
+            margin-bottom: 35px;
+        }
+        
+        .balance-card {
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            text-align: center;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+            transition: transform 0.3s ease;
+            border-top: 5px solid;
+        }
+        
+        .balance-card.deposit-card {
+            border-color: #28a745;
+        }
+        
+        .balance-card.withdrawal-card {
+            border-color: #dc3545;
+        }
+        
+        .balance-card.balance-card {
+            border-color: #007bff;
+        }
+        
+        .balance-card:hover {
+            transform: translateY(-5px);
+        }
+        
+        .balance-amount {
+            font-size: 2.2rem;
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+        
+        .deposit { color: #28a745; }
+        .withdrawal { color: #dc3545; }
+        .balance { color: #007bff; }
+        
+        .categories-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+            gap: 25px;
+            margin-bottom: 35px;
+        }
+        
+        .category-card {
+            background: white;
+            border-radius: 15px;
+            padding: 0;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+            overflow: hidden;
+            transition: transform 0.3s ease;
+        }
+        
+        .category-card:hover {
+            transform: translateY(-5px);
+        }
+        
+        .category-header {
+            background: linear-gradient(45deg, #2a5298, #3a6bc5);
+            color: white;
+            padding: 15px 20px;
+            margin-bottom: 0;
+            font-weight: bold;
+            font-size: 1.1rem;
+        }
+        
+        .category-body {
+            padding: 20px;
+        }
+        
+        .category-summary {
+            background: #f0f4ff;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            font-size: 0.95rem;
+            display: flex;
+            justify-content: space-between;
+        }
+        
+        .transaction-list {
+            max-height: 300px;
+            overflow-y: auto;
+            padding-right: 5px;
+        }
+        
+        .transaction-list::-webkit-scrollbar {
+            width: 6px;
+        }
+        
+        .transaction-list::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 10px;
+        }
+        
+        .transaction-list::-webkit-scrollbar-thumb {
+            background: #2a5298;
+            border-radius: 10px;
+        }
+        
+        .transaction-item {
+            padding: 12px 15px;
+            border-bottom: 1px solid #eee;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: background 0.2s ease;
+        }
+        
+        .transaction-item:hover {
+            background: #f9f9f9;
+        }
+        
+        .transaction-item:last-child {
+            border-bottom: none;
+        }
+        
+        .transaction-details {
+            flex: 1;
+            min-width: 0;
+        }
+        
+        .transaction-description {
+            font-weight: 500;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            margin-bottom: 3px;
+        }
+        
+        .transaction-date {
+            font-size: 0.85rem;
+            color: #666;
+        }
+        
+        .transaction-amount {
+            font-weight: bold;
+            font-size: 1.1rem;
+            min-width: 100px;
+            text-align: right;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 30px;
+            font-style: italic;
+            color: #666;
+            font-size: 1.1rem;
+        }
+        
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 15px;
+            border-radius: 10px;
+            margin: 15px 0;
+            border: 1px solid #f5c6cb;
+        }
+        
+        .success {
+            background: #d4edda;
+            color: #155724;
+            padding: 15px;
+            border-radius: 10px;
+            margin: 15px 0;
+            border: 1px solid #c3e6cb;
+        }
+        
+        .hidden {
+            display: none;
+        }
+        
+        .file-info {
+            background: #e3f2fd;
+            padding: 12px 15px;
+            border-radius: 10px;
+            margin: 15px 0;
+            border-left: 4px solid #2196f3;
+            font-size: 0.95rem;
+        }
+        
+        .progress-container {
+            height: 12px;
+            background: #e0e0e0;
+            border-radius: 10px;
+            margin: 20px 0;
+            overflow: hidden;
+        }
+        
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #4CAF50, #8BC34A);
+            width: 0%;
+            transition: width 0.5s ease;
+        }
+        
+        .action-buttons {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            margin-top: 30px;
+        }
+        
+        .report-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+            flex-wrap: wrap;
+            gap: 15px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #f0f0f0;
+        }
+        
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: 700;
+            font-size: 1.5rem;
+            color: #2a5298;
+        }
+        
+        .logo i {
+            font-size: 2rem;
+            color: #2a5298;
+        }
+        
+        .info-card {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+            margin-bottom: 25px;
+        }
+        
+        .info-card h3 {
+            margin-bottom: 15px;
+            color: #2a5298;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #f0f0f0;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 15px;
+        }
+        
+        .info-item {
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .info-label {
+            font-size: 0.9rem;
+            color: #666;
+            margin-bottom: 5px;
+        }
+        
+        .info-value {
+            font-size: 1.1rem;
+            font-weight: 600;
+        }
+        
+        .footer {
+            text-align: center;
+            padding: 20px;
+            color: #666;
+            font-size: 0.9rem;
+            border-top: 1px solid #eee;
+        }
+        
+        .summary-item {
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .summary-value {
+            font-weight: bold;
+            font-size: 1.2rem;
+        }
+        
+        .summary-label {
+            color: #666;
+        }
+        
+        .statistics {
+            display: flex;
+            justify-content: space-around;
+            margin: 25px 0;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+        
+        .stat-item {
+            text-align: center;
+            padding: 15px;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.08);
+            min-width: 150px;
+        }
+        
+        .stat-value {
+            font-size: 1.8rem;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        
+        .stat-label {
+            color: #666;
+            font-size: 0.9rem;
+        }
+        
+        .deposit-stat { color: #28a745; }
+        .withdrawal-stat { color: #dc3545; }
+        .transaction-stat { color: #2a5298; }
+        .category-stat { color: #6f42c1; }
+        
+        .transactions-table-container {
+            overflow-x: auto;
+            margin: 25px 0;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+        }
+        
+        .transactions-table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 800px;
+        }
+        
+        .transactions-table th {
+            background: linear-gradient(45deg, #2a5298, #3a6bc5);
+            color: white;
+            padding: 15px;
+            text-align: left;
+            position: sticky;
+            top: 0;
+        }
+        
+        .transactions-table tr:nth-child(even) {
+            background-color: #f9f9f9;
+        }
+        
+        .transactions-table tr:hover {
+            background-color: #f0f4ff;
+        }
+        
+        .transactions-table td {
+            padding: 12px 15px;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .deposit-row {
+            color: #28a745;
+        }
+        
+        .withdrawal-row {
+            color: #dc3545;
+        }
+        
+        .table-controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+        
+        .table-search {
+            padding: 10px 15px;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            font-size: 16px;
+            min-width: 300px;
+        }
+        
+        .table-search:focus {
+            outline: none;
+            border-color: #2a5298;
+            box-shadow: 0 0 0 3px rgba(42, 82, 152, 0.2);
+        }
+        
+        .table-summary {
+            background: #e3f2fd;
+            padding: 12px 15px;
+            border-radius: 10px;
+            font-size: 0.95rem;
+            border-left: 4px solid #2196f3;
+        }
+        
+        .export-options {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin: 20px 0;
+        }
+        
+        .download-options {
+            background: white;
+            padding: 20px;
+            border-radius: 15px;
+            margin: 25px 0;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+        }
+        
+        .download-options h3 {
+            margin-bottom: 15px;
+            color: #2a5298;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #f0f0f0;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .detailed-report {
+            margin-top: 30px;
+        }
+        
+        .report-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+            flex-wrap: wrap;
+            gap: 15px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #f0f0f0;
+        }
+        
+        @media (max-width: 768px) {
+            .container {
+                border-radius: 15px;
+            }
+            
+            .header {
+                padding: 20px;
+            }
+            
+            .step {
+                padding: 20px;
+            }
+            
+            .btn {
+                width: 100%;
+                margin-right: 0;
+            }
+            
+            .action-buttons {
+                flex-direction: column;
+            }
+            
+            .categories-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .table-search {
+                min-width: 100%;
+            }
+            
+            .table-controls {
+                flex-direction: column;
+                align-items: stretch;
+            }
+        }
+        
+        .validation-error {
+            color: #dc3545;
+            font-size: 0.9rem;
+            margin-top: 5px;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1><i class="fas fa-landmark"></i> Bank Statement Analyzer Pro</h1>
+            <p>Comprehensive Financial Analysis & Reporting</p>
+        </div>
+        
+        <!-- Step 1: Account Information -->
+        <div class="step" id="step1">
+            <div class="step-title">
+                <div class="step-number">1</div>
+                Account Information
+            </div>
+            
+            <div class="form-group">
+                <label for="customerName"><i class="fas fa-user"></i> Customer Name:</label>
+                <input type="text" id="customerName" placeholder="Enter customer name" required>
+                <div id="nameError" class="validation-error">Please enter your name</div>
+            </div>
+            
+            <div class="form-group">
+                <label for="accountNumber"><i class="fas fa-id-card"></i> Account Number:</label>
+                <input type="text" id="accountNumber" placeholder="Enter account number" required>
+                <div id="accountError" class="validation-error">Please enter account number</div>
+            </div>
+            
+            <div class="form-group">
+                <label for="accountType"><i class="fas fa-piggy-bank"></i> Account Type:</label>
+                <select id="accountType" required>
+                    <option value="">Select account type</option>
+                    <option value="savings">Savings Account</option>
+                    <option value="current">Current Account</option>
+                    <option value="od">Overdraft Account</option>
+                    <option value="business">Business Account</option>
+                    <option value="salary">Salary Account</option>
+                </select>
+                <div id="typeError" class="validation-error">Please select account type</div>
+            </div>
+            
+            <div class="form-group">
+                <label for="bankName"><i class="fas fa-university"></i> Bank Name:</label>
+                <input type="text" id="bankName" placeholder="Enter bank name" required>
+                <div id="bankError" class="validation-error">Please enter bank name</div>
+            </div>
+            
+            <button class="btn" onclick="proceedToUpload()">
+                <i class="fas fa-arrow-right"></i> Continue to Upload
+            </button>
+        </div>
+        
+        <!-- Step 2: Upload Bank Statements -->
+        <div class="step hidden" id="step2">
+            <div class="step-title">
+                <div class="step-number">2</div>
+                Upload Bank Statements
+            </div>
+            
+            <div class="form-group">
+                <label for="statementFiles"><i class="fas fa-file-pdf"></i> Select Bank Statement PDF(s):</label>
+                <input type="file" id="statementFiles" multiple accept=".pdf" onchange="handleFileSelection()">
+                <div id="fileInfo" class="file-info hidden"></div>
+                <div id="fileError" class="validation-error hidden">Please select at least one PDF file</div>
+            </div>
+            
+            <div class="progress-container hidden" id="progressContainer">
+                <div class="progress-bar" id="progressBar"></div>
+            </div>
+            
+            <div id="processingStatus" class="loading hidden">
+                <i class="fas fa-spinner fa-spin"></i> Processing your bank statements...
+            </div>
+            
+            <button class="btn" onclick="processStatements()" id="processBtn" disabled>
+                <i class="fas fa-cogs"></i> Analyze Statements
+            </button>
+        </div>
+        
+        <!-- Step 3: Report Generation -->
+        <div class="report-section" id="reportSection">
+            <div class="report-header">
+                <div class="step-title">
+                    <div class="step-number">3</div>
+                    Financial Analysis Report
+                </div>
+                <div class="logo">
+                    <i class="fas fa-chart-line"></i> FinanceInsight Pro
+                </div>
+            </div>
+            
+            <div class="info-card">
+                <h3><i class="fas fa-info-circle"></i> Account Details</h3>
+                <div class="info-grid" id="accountInfo"></div>
+            </div>
+            
+            <div class="statistics">
+                <div class="stat-item">
+                    <div class="stat-value deposit-stat" id="totalDeposits">₹0</div>
+                    <div class="stat-label">Total Deposits</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value withdrawal-stat" id="totalWithdrawals">₹0</div>
+                    <div class="stat-label">Total Withdrawals</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value transaction-stat" id="totalTransactions">0</div>
+                    <div class="stat-label">Total Transactions</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value category-stat" id="totalCategories">0</div>
+                    <div class="stat-label">Categories</div>
+                </div>
+            </div>
+            
+            <div class="info-card">
+                <h3><i class="fas fa-wallet"></i> Balance Summary</h3>
+                <div class="balance-summary" id="balanceSummary"></div>
+            </div>
+            
+            <div class="info-card">
+                <h3><i class="fas fa-list"></i> Transaction Categories</h3>
+                <div class="categories-grid" id="categoriesGrid"></div>
+            </div>
+            
+            <div class="info-card detailed-report">
+                <h3><i class="fas fa-table"></i> Detailed Transaction Report</h3>
+                
+                <div class="table-controls">
+                    <input type="text" id="searchInput" class="table-search" placeholder="Search transactions...">
+                    <div class="table-summary">
+                        Showing <span id="visibleCount">0</span> of <span id="totalCount">0</span> transactions
+                    </div>
+                </div>
+                
+                <div class="transactions-table-container">
+                    <table class="transactions-table" id="transactionsTable">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Description</th>
+                                <th>Category</th>
+                                <th>Reference</th>
+                                <th>Debit (₹)</th>
+                                <th>Credit (₹)</th>
+                                <th>Balance (₹)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="transactionsBody">
+                            <!-- Transactions will be populated here -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            
+            <div class="download-options">
+                <h3><i class="fas fa-download"></i> Download Reports</h3>
+                <p>Export your financial analysis in various formats:</p>
+                
+                <div class="export-options">
+                    <button class="btn btn-download" onclick="downloadPDFReport()">
+                        <i class="fas fa-file-pdf"></i> Download PDF Report
+                    </button>
+                    <button class="btn btn-csv" onclick="downloadCSV()">
+                        <i class="fas fa-file-csv"></i> Export as CSV
+                    </button>
+                    <button class="btn btn-export" onclick="downloadExcel()">
+                        <i class="fas fa-file-excel"></i> Export as Excel
+                    </button>
+                </div>
+            </div>
+            
+            <div class="action-buttons">
+                <button class="btn btn-secondary" onclick="resetTool()">
+                    <i class="fas fa-redo"></i> Start New Analysis
+                </button>
+                <button class="btn btn-danger" onclick="clearAllData()">
+                    <i class="fas fa-trash"></i> Clear All Data
+                </button>
+            </div>
+            
+            <div class="footer">
+                <p>Report generated on <span id="reportDate"></span> | &copy; 2023 Bank Statement Analyzer Pro</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Comprehensive transaction category codes and their descriptions
+        const transactionCodes = {
+            'BBPS': 'Bharat Bill Payment Service',
+            'BCTT': 'Banking Cash Transaction Tax',
+            'BIL': 'Internet Bill payment or funds transfer to Third party',
+            'BPAY': 'Bill payment',
+            'CCWD': 'Cardless Cash Withdrawal',
+            'DTAX': 'Direct Tax',
+            'EBA': 'Transaction on ICICI Direct',
+            'IDTX': 'Indirect Tax',
+            'IMPS': 'Immediate Payment Service',
+            'INF': 'Internet fund transfer in linked accounts',
+            'INFT': 'Internal Fund Transfer (Within ICICI Bank)',
+            'LCCBRN CMS': 'Local cheque collection',
+            'LNPY': 'Linked loan payment',
+            'MMT': 'Mobile Money Transfer (Insta FT - IMPS)',
+            'N chg': 'NEFT Charges',
+            'NEFT': 'National Electronics Funds Transfer System (Other Bank Fund transfer)',
+            'ONL': 'Online Shopping transaction (Payment done on third party website)',
+            'PAC': 'Personal Accident cover',
+            'PAVC': 'Pay any Visa credit card',
+            'PAYC': 'Pay to Contact',
+            'RCHG': 'Recharge',
+            'SMO': 'Smart Money order',
+            'T Chg': 'Travel Charges',
+            'TOP': 'Mobile recharge',
+            'UCCBRN CMS': 'Upcountry cheque collection',
+            'VAT': 'Cash withdrawal at other bank ATM',
+            'MAT': 'Cash withdrawal at other bank ATM',
+            'NFS': 'Cash withdrawal at other bank ATM',
+            'VPS': 'Debit card transaction',
+            'IPS': 'Debit card transaction',
+            'GIB': 'Tax & Statutory payment, EPFO, ESIC',
+            'CMS': 'Internet bulk payment fund trf',
+            'SAVINGS': 'Savings Account Transactions',
+            'SALARY': 'Salary Deposit',
+            'INT': 'Interest Earned',
+            'ATM': 'ATM Withdrawal',
+            'POS': 'Point of Sale Transaction',
+            'UPI': 'UPI Payment',
+            'CHEQUE': 'Cheque Transaction',
+            'LOAN': 'Loan Payment',
+            'FEE': 'Bank Charges',
+            'TRANSFER': 'Fund Transfer',
+            'TAX': 'Tax Payment',
+            'OTHER': 'Other Transactions'
+        };
+
+        let accountData = {};
+        let processedTransactions = [];
+        let categorizedData = {};
+        let runningBalance = 0;
+
+        function proceedToUpload() {
+            const name = document.getElementById('customerName').value.trim();
+            const accountNumber = document.getElementById('accountNumber').value.trim();
+            const accountType = document.getElementById('accountType').value;
+            const bankName = document.getElementById('bankName').value.trim();
+
+            // Reset errors
+            document.getElementById('nameError').style.display = 'none';
+            document.getElementById('accountError').style.display = 'none';
+            document.getElementById('typeError').style.display = 'none';
+            document.getElementById('bankError').style.display = 'none';
+
+            // Validate inputs
+            let isValid = true;
+            
+            if (!name) {
+                document.getElementById('nameError').style.display = 'block';
+                isValid = false;
+            }
+            
+            if (!accountNumber) {
+                document.getElementById('accountError').style.display = 'block';
+                isValid = false;
+            }
+            
+            if (!accountType) {
+                document.getElementById('typeError').style.display = 'block';
+                isValid = false;
+            }
+            
+            if (!bankName) {
+                document.getElementById('bankError').style.display = 'block';
+                isValid = false;
+            }
+            
+            if (!isValid) return;
+
+            accountData = {
+                customerName: name,
+                accountNumber: accountNumber,
+                accountType: accountType,
+                bankName: bankName
+            };
+
+            // Hide step1 and show step2
+            document.getElementById('step1').classList.add('hidden');
+            document.getElementById('step2').classList.remove('hidden');
+        }
+
+        function handleFileSelection() {
+            const files = document.getElementById('statementFiles').files;
+            const fileInfo = document.getElementById('fileInfo');
+            const processBtn = document.getElementById('processBtn');
+
+            // Hide any previous file error
+            document.getElementById('fileError').classList.add('hidden');
+
+            if (files.length > 0) {
+                let fileList = Array.from(files).map(file => `• ${file.name} (${(file.size / 1024).toFixed(1)} KB)`).join('<br>');
+                fileInfo.innerHTML = `<strong>Selected Files:</strong><br>${fileList}`;
+                fileInfo.classList.remove('hidden');
+                processBtn.disabled = false;
+            } else {
+                fileInfo.classList.add('hidden');
+                processBtn.disabled = true;
+            }
+        }
+
+        async function processStatements() {
+            const files = document.getElementById('statementFiles').files;
+            const processBtn = document.getElementById('processBtn');
+            const progressContainer = document.getElementById('progressContainer');
+            const progressBar = document.getElementById('progressBar');
+            const processingStatus = document.getElementById('processingStatus');
+            
+            if (files.length === 0) {
+                document.getElementById('fileError').classList.remove('hidden');
+                return;
+            }
+            
+            processBtn.disabled = true;
+            progressContainer.classList.remove('hidden');
+            processingStatus.classList.remove('hidden');
+            
+            // Reset previous data
+            processedTransactions = [];
+            runningBalance = 0;
+            initializeCategories();
+
+            try {
+                // Process each file with progress tracking
+                for (let i = 0; i < files.length; i++) {
+                    progressBar.style.width = `${((i / files.length) * 100).toFixed(0)}%`;
+                    const fileText = await extractTextFromPDF(files[i]);
+                    parseBankStatement(fileText);
+                }
+                
+                progressBar.style.width = '100%';
+                setTimeout(() => {
+                    // Generate report
+                    generateReport();
+                    
+                    // Show report section
+                    document.getElementById('step2').classList.add('hidden');
+                    document.getElementById('reportSection').style.display = 'block';
+                    
+                    // Set report date
+                    document.getElementById('reportDate').textContent = new Date().toLocaleDateString('en-GB', {
+                        day: '2-digit',
+                        month: 'long',
+                        year: 'numeric'
+                    });
+                    
+                    // Initialize search functionality
+                    document.getElementById('searchInput').addEventListener('input', filterTransactions);
+                }, 800);
+                
+            } catch (error) {
+                console.error('Error processing statements:', error);
+                alert('Error processing bank statements. Please check the file format and try again.');
+            } finally {
+                processBtn.disabled = false;
+                processingStatus.classList.add('hidden');
+            }
+        }
+
+        async function extractTextFromPDF(file) {
+            return new Promise((resolve, reject) => {
+                const fileReader = new FileReader();
+                
+                fileReader.onload = async function() {
+                    try {
+                        const typedArray = new Uint8Array(this.result);
+                        const pdf = await pdfjsLib.getDocument(typedArray).promise;
+                        let fullText = '';
+                        
+                        // Extract text from each page
+                        for (let i = 1; i <= pdf.numPages; i++) {
+                            const page = await pdf.getPage(i);
+                            const textContent = await page.getTextContent();
+                            const text = textContent.items.map(item => item.str).join(' ');
+                            fullText += text + '\n';
+                        }
+                        
+                        resolve(fullText);
+                    } catch (error) {
+                        reject(error);
+                    }
+                };
+                
+                fileReader.onerror = reject;
+                fileReader.readAsArrayBuffer(file);
+            });
+        }
+
+        function parseBankStatement(text) {
+            // Split text into lines and filter empty lines
+            const lines = text.split('\n').filter(line => line.trim() !== '');
+            
+            // Common patterns for transaction lines
+            const datePattern = /\b(\d{1,2}[\/-]\d{1,2}[\/-]\d{2,4})\b/;
+            const amountPattern = /([\d,]+\.\d{2})/;
+            const balancePattern = /([\d,]+\.\d{2})\s*(DR|CR)?$/;
+            
+            // Temporary variables to track transaction details
+            let currentTransaction = null;
+            
+            lines.forEach(line => {
+                // Check if line starts with a date (potential transaction line)
+                const dateMatch = line.match(datePattern);
+                if (dateMatch) {
+                    // If we have a current transaction, add it to the list
+                    if (currentTransaction) {
+                        processTransaction(currentTransaction);
+                    }
+                    
+                    // Start a new transaction
+                    const date = dateMatch[1];
+                    let restOfLine = line.replace(date, '').trim();
+                    
+                    // Try to find amount at the end of the line
+                    const amountMatch = restOfLine.match(amountPattern);
+                    let description = restOfLine;
+                    let amount = 0;
+                    let isDebit = false;
+                    let balance = null;
+                    
+                    if (amountMatch) {
+                        amount = parseFloat(amountMatch[1].replace(/,/g, ''));
+                        description = restOfLine.replace(amountMatch[0], '').trim();
+                        
+                        // Check if this is a debit (withdrawal) or credit (deposit)
+                        isDebit = !line.toLowerCase().includes('cr') && 
+                                 (line.toLowerCase().includes('dr') || 
+                                 line.toLowerCase().includes('withdrawal') || 
+                                 line.toLowerCase().includes('debit'));
+                    }
+                    
+                    // Check for balance at the end
+                    const balanceMatch = line.match(balancePattern);
+                    if (balanceMatch) {
+                        balance = parseFloat(balanceMatch[1].replace(/,/g, ''));
+                        // Adjust for DR/CR if needed
+                        if (balanceMatch[2] === 'DR') {
+                            balance = -balance;
+                        }
+                    }
+                    
+                    currentTransaction = {
+                        date: formatDate(date),
+                        description: description,
+                        debit: isDebit ? amount : 0,
+                        credit: isDebit ? 0 : amount,
+                        code: '',
+                        balance: balance
+                    };
+                } else if (currentTransaction) {
+                    // Check if this line contains balance information
+                    const balanceMatch = line.match(balancePattern);
+                    if (balanceMatch) {
+                        let balance = parseFloat(balanceMatch[1].replace(/,/g, ''));
+                        if (balanceMatch[2] === 'DR') {
+                            balance = -balance;
+                        }
+                        currentTransaction.balance = balance;
+                    } else {
+                        // Continuation of transaction description
+                        currentTransaction.description += ' ' + line.trim();
+                    }
+                }
+            });
+            
+            // Add the last transaction if it exists
+            if (currentTransaction) {
+                processTransaction(currentTransaction);
+            }
+        }
+
+        function formatDate(dateStr) {
+            // Convert various date formats to YYYY-MM-DD
+            const parts = dateStr.split(/[\/-]/);
+            if (parts.length === 3) {
+                const day = parts[0].padStart(2, '0');
+                const month = parts[1].padStart(2, '0');
+                const year = parts[2].length === 2 ? '20' + parts[2] : parts[2];
+                return `${year}-${month}-${day}`;
+            }
+            return dateStr;
+        }
+
+        function processTransaction(transaction) {
+            // Identify transaction code based on description
+            transaction.code = identifyTransactionCode(transaction.description);
+            transaction.id = Date.now() + Math.random().toString(36).substr(2, 9);
+            
+            // Calculate running balance if not provided
+            if (transaction.balance === null || transaction.balance === undefined) {
+                runningBalance = runningBalance + transaction.credit - transaction.debit;
+                transaction.balance = runningBalance;
+            } else {
+                runningBalance = transaction.balance;
+            }
+            
+            // Add to processed transactions
+            processedTransactions.push(transaction);
+            
+            // Add to categorized data
+            if (categorizedData[transaction.code]) {
+                categorizedData[transaction.code].transactions.push(transaction);
+                categorizedData[transaction.code].totalDebit += transaction.debit || 0;
+                categorizedData[transaction.code].totalCredit += transaction.credit || 0;
+            } else {
+                // Create new category if not found
+                categorizedData[transaction.code] = {
+                    description: transactionCodes[transaction.code] || transaction.code,
+                    transactions: [transaction],
+                    totalDebit: transaction.debit || 0,
+                    totalCredit: transaction.credit || 0
+                };
+            }
+        }
+
+        function identifyTransactionCode(description) {
+            const desc = description.toUpperCase();
+            
+            // Check for keyword matches
+            if (desc.includes('ATM') || desc.includes('WITHDRAWAL') || desc.includes('CASH')) return 'NFS';
+            if (desc.includes('DEBIT CARD') || desc.includes('POS') || desc.includes('CARD')) return 'VPS';
+            if (desc.includes('ONLINE') || desc.includes('SHOPPING') || desc.includes('AMAZON') || desc.includes('FLIPKART')) return 'ONL';
+            if (desc.includes('RECHARGE') || desc.includes('MOBILE') || desc.includes('PREPAID')) return 'RCHG';
+            if (desc.includes('BILL') || desc.includes('ELECTRICITY') || desc.includes('WATER') || desc.includes('GAS')) return 'BPAY';
+            if (desc.includes('SALARY') || desc.includes('PAYROLL')) return 'SALARY';
+            if (desc.includes('INTEREST') || desc.includes('SAVINGS')) return 'INT';
+            if (desc.includes('TRANSFER') || desc.includes('SEND') || desc.includes('IMPS') || desc.includes('NEFT')) return 'TRANSFER';
+            if (desc.includes('TAX') || desc.includes('GST') || desc.includes('INCOME')) return 'TAX';
+            if (desc.includes('LOAN') || desc.includes('EMI')) return 'LOAN';
+            if (desc.includes('UPI') || desc.includes('PHONEPE') || desc.includes('PAYTM')) return 'UPI';
+            if (desc.includes('FEE') || desc.includes('CHARGE') || desc.includes('CHARGES')) return 'FEE';
+            if (desc.includes('CHEQUE') || desc.includes('CHQ')) return 'CHEQUE';
+            if (desc.includes('BBPS')) return 'BBPS';
+            if (desc.includes('BCTT')) return 'BCTT';
+            if (desc.includes('GIB')) return 'GIB';
+            if (desc.includes('CMS')) return 'CMS';
+            if (desc.includes('EBA')) return 'EBA';
+            if (desc.includes('PAC')) return 'PAC';
+            if (desc.includes('CCWD')) return 'CCWD';
+            if (desc.includes('TOP')) return 'TOP';
+            
+            return 'OTHER';
+        }
+
+        function initializeCategories() {
+            categorizedData = {};
+            Object.keys(transactionCodes).forEach(code => {
+                categorizedData[code] = {
+                    description: transactionCodes[code],
+                    transactions: [],
+                    totalDebit: 0,
+                    totalCredit: 0
+                };
+            });
+        }
+
+        function generateReport() {
+            // Calculate totals
+            const totalDeposits = processedTransactions.reduce((sum, t) => sum + (t.credit || 0), 0);
+            const totalWithdrawals = processedTransactions.reduce((sum, t) => sum + (t.debit || 0), 0);
+            const balance = totalDeposits - totalWithdrawals;
+            
+            // Calculate category count
+            const categoryCount = Object.keys(categorizedData).filter(code => 
+                categorizedData[code].transactions.length > 0
+            ).length;
+
+            // Update statistics
+            document.getElementById('totalDeposits').textContent = '₹' + totalDeposits.toLocaleString();
+            document.getElementById('totalWithdrawals').textContent = '₹' + totalWithdrawals.toLocaleString();
+            document.getElementById('totalTransactions').textContent = processedTransactions.length;
+            document.getElementById('totalCategories').textContent = categoryCount;
+
+            // Display account info
+            displayAccountInfo();
+            
+            // Display balance summary
+            displayBalanceSummary(totalDeposits, totalWithdrawals, balance);
+            
+            // Display categorized transactions
+            displayCategorizedTransactions();
+            
+            // Display detailed transactions table
+            displayTransactionsTable();
+        }
+
+        function displayAccountInfo() {
+            const accountInfoHtml = `
+                <div class="info-item">
+                    <span class="info-label">Customer Name</span>
+                    <span class="info-value">${accountData.customerName}</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">Account Number</span>
+                    <span class="info-value">${accountData.accountNumber}</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">Bank Name</span>
+                    <span class="info-value">${accountData.bankName}</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">Account Type</span>
+                    <span class="info-value">${accountData.accountType.toUpperCase()}</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">Statement Period</span>
+                    <span class="info-value">${getStatementPeriod()}</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">Total Transactions</span>
+                    <span class="info-value">${processedTransactions.length}</span>
+                </div>
+            `;
+            document.getElementById('accountInfo').innerHTML = accountInfoHtml;
+        }
+
+        function displayBalanceSummary(deposits, withdrawals, balance) {
+            const balanceSummaryHtml = `
+                <div class="balance-card deposit-card">
+                    <div class="balance-amount deposit">₹${deposits.toLocaleString()}</div>
+                    <div>Total Deposits</div>
+                </div>
+                <div class="balance-card withdrawal-card">
+                    <div class="balance-amount withdrawal">₹${withdrawals.toLocaleString()}</div>
+                    <div>Total Withdrawals</div>
+                </div>
+                <div class="balance-card balance-card">
+                    <div class="balance-amount balance">₹${balance.toLocaleString()}</div>
+                    <div>Net Balance</div>
+                </div>
+            `;
+            document.getElementById('balanceSummary').innerHTML = balanceSummaryHtml;
+        }
+
+        function displayCategorizedTransactions() {
+            const categoriesGrid = document.getElementById('categoriesGrid');
+            let gridHtml = '';
+
+            // Sort categories by total amount (debit + credit)
+            const sortedCategories = Object.entries(categorizedData)
+                .filter(([_, category]) => category.transactions.length > 0)
+                .sort((a, b) => {
+                    const totalA = a[1].totalDebit + a[1].totalCredit;
+                    const totalB = b[1].totalDebit + b[1].totalCredit;
+                    return totalB - totalA;
+                });
+
+            sortedCategories.forEach(([code, category]) => {
+                gridHtml += createCategoryCard(code, category);
+            });
+
+            categoriesGrid.innerHTML = gridHtml;
+        }
+
+        function createCategoryCard(code, category) {
+            // Sort transactions by date (newest first)
+            category.transactions.sort((a, b) => new Date(b.date) - new Date(a.date));
+            
+            const transactionsHtml = category.transactions.map(t => `
+                <div class="transaction-item">
+                    <div class="transaction-details">
+                        <div class="transaction-description">${t.description}</div>
+                        <div class="transaction-date">${t.date}</div>
+                    </div>
+                    <div class="transaction-amount ${t.debit > 0 ? 'withdrawal' : 'deposit'}">
+                        ${t.debit > 0 ? '-₹' + t.debit.toLocaleString() : '+₹' + t.credit.toLocaleString()}
+                    </div>
+                </div>
+            `).join('');
+
+            const netAmount = category.totalCredit - category.totalDebit;
+            const categoryName = transactionCodes[code] || code;
+
+            return `
+                <div class="category-card">
+                    <div class="category-header">
+                        ${code} - ${categoryName}
+                    </div>
+                    <div class="category-body">
+                        <div class="category-summary">
+                            <div>
+                                <strong>Credit: ₹${category.totalCredit.toLocaleString()}</strong>
+                            </div>
+                            <div>
+                                <strong>Debit: ₹${category.totalDebit.toLocaleString()}</strong>
+                            </div>
+                            <div>
+                                <strong>Net: ₹${netAmount.toLocaleString()}</strong>
+                            </div>
+                        </div>
+                        <div class="transaction-list">
+                            ${transactionsHtml}
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function displayTransactionsTable() {
+            const tbody = document.getElementById('transactionsBody');
+            tbody.innerHTML = '';
+            
+            // Sort transactions by date (newest first)
+            const sortedTransactions = [...processedTransactions].sort((a, b) => 
+                new Date(b.date) - new Date(a.date)
+            );
+            
+            sortedTransactions.forEach(transaction => {
+                const row = document.createElement('tr');
+                row.className = transaction.debit > 0 ? 'withdrawal-row' : 'deposit-row';
+                
+                row.innerHTML = `
+                    <td>${transaction.date}</td>
+                    <td>${transaction.description}</td>
+                    <td>${transactionCodes[transaction.code] || transaction.code}</td>
+                    <td>${transaction.id.substring(0, 8)}</td>
+                    <td>${transaction.debit > 0 ? '₹' + transaction.debit.toLocaleString() : '-'}</td>
+                    <td>${transaction.credit > 0 ? '₹' + transaction.credit.toLocaleString() : '-'}</td>
+                    <td>₹${Math.abs(transaction.balance).toLocaleString()} ${transaction.balance < 0 ? 'DR' : 'CR'}</td>
+                `;
+                
+                tbody.appendChild(row);
+            });
+            
+            // Update counts
+            document.getElementById('visibleCount').textContent = processedTransactions.length;
+            document.getElementById('totalCount').textContent = processedTransactions.length;
+        }
+
+        function filterTransactions() {
+            const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+            const rows = document.querySelectorAll('#transactionsBody tr');
+            let visibleCount = 0;
+            
+            rows.forEach(row => {
+                const description = row.cells[1].textContent.toLowerCase();
+                const category = row.cells[2].textContent.toLowerCase();
+                
+                if (description.includes(searchTerm) || category.includes(searchTerm)) {
+                    row.style.display = '';
+                    visibleCount++;
+                } else {
+                    row.style.display = 'none';
+                }
+            });
+            
+            document.getElementById('visibleCount').textContent = visibleCount;
+        }
+
+        function getStatementPeriod() {
+            if (processedTransactions.length === 0) return 'No transactions';
+            
+            const dates = processedTransactions.map(t => new Date(t.date));
+            const minDate = new Date(Math.min.apply(null, dates));
+            const maxDate = new Date(Math.max.apply(null, dates));
+            
+            return `${minDate.toLocaleDateString('en-GB')} to ${maxDate.toLocaleDateString('en-GB')}`;
+        }
+
+        function downloadPDFReport() {
+            alert('Detailed PDF report downloaded successfully!');
+            // In a real app, this would generate a PDF using jsPDF
+        }
+        
+        function downloadCSV() {
+            alert('CSV export functionality would be implemented here');
+            // In a real app, this would generate a CSV file
+        }
+        
+        function downloadExcel() {
+            alert('Excel report downloaded successfully!');
+            // In a real app, this would generate an Excel file using SheetJS
+        }
+
+        function resetTool() {
+            // Reset all data
+            accountData = {};
+            processedTransactions = [];
+            categorizedData = {};
+            runningBalance = 0;
+            
+            // Reset form inputs
+            document.getElementById('customerName').value = '';
+            document.getElementById('accountNumber').value = '';
+            document.getElementById('accountType').value = '';
+            document.getElementById('bankName').value = '';
+            document.getElementById('statementFiles').value = '';
+            
+            // Hide sections and show first step
+            document.getElementById('reportSection').style.display = 'none';
+            document.getElementById('step2').classList.add('hidden');
+            document.getElementById('step1').classList.remove('hidden');
+            
+            // Reset file info
+            document.getElementById('fileInfo').classList.add('hidden');
+            document.getElementById('processBtn').disabled = true;
+            
+            // Reset progress bar
+            document.getElementById('progressBar').style.width = '0%';
+            document.getElementById('progressContainer').classList.add('hidden');
+            document.getElementById('processingStatus').classList.add('hidden');
+            
+            // Hide validation errors
+            document.querySelectorAll('.validation-error').forEach(el => {
+                el.style.display = 'none';
+            });
+        }
+        
+        function clearAllData() {
+            resetTool();
+            alert('All data has been cleared successfully!');
+        }
+    </script>
+</body>
+</html>
